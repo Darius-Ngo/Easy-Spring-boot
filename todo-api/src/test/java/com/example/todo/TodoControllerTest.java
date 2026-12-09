@@ -1,0 +1,101 @@
+package com.example.todo;
+
+import static org.hamcrest.Matchers.hasItem;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import com.jayway.jsonpath.JsonPath;
+
+@WebMvcTest(TodoController.class)
+class TodoControllerTest {
+
+	@Autowired
+	MockMvc mockMvc;
+
+	// Tạo một Todo qua API, trả về id do server cấp
+	private long createTodo(String title) throws Exception {
+		String body = mockMvc.perform(post("/todos")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"title\":\"" + title + "\",\"done\":false}"))
+				.andReturn().getResponse().getContentAsString();
+		return ((Number) JsonPath.read(body, "$.id")).longValue();
+	}
+
+	@Test
+	void createReturns201WithGeneratedId() throws Exception {
+		mockMvc.perform(post("/todos")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"title\":\"Học Spring\",\"done\":false}"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.id").isNumber())
+				.andExpect(jsonPath("$.title").value("Học Spring"))
+				.andExpect(jsonPath("$.done").value(false));
+	}
+
+	@Test
+	void getByIdReturnsTheTodo() throws Exception {
+		long id = createTodo("Đọc sách");
+		mockMvc.perform(get("/todos/" + id))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.title").value("Đọc sách"));
+	}
+
+	@Test
+	void getUnknownIdReturns404() throws Exception {
+		mockMvc.perform(get("/todos/999999"))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void listContainsCreatedTodo() throws Exception {
+		createTodo("Việc trong danh sách");
+		mockMvc.perform(get("/todos"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].title", hasItem("Việc trong danh sách")));
+	}
+
+	@Test
+	void updateChangesTitleAndDone() throws Exception {
+		long id = createTodo("Cũ");
+		mockMvc.perform(put("/todos/" + id)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"title\":\"Mới\",\"done\":true}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(id))
+				.andExpect(jsonPath("$.title").value("Mới"))
+				.andExpect(jsonPath("$.done").value(true));
+	}
+
+	@Test
+	void updateUnknownIdReturns404() throws Exception {
+		mockMvc.perform(put("/todos/999999")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"title\":\"X\",\"done\":false}"))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void deleteReturns204ThenTodoIsGone() throws Exception {
+		long id = createTodo("Xoá tôi");
+		mockMvc.perform(delete("/todos/" + id))
+				.andExpect(status().isNoContent());
+		mockMvc.perform(get("/todos/" + id))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void deleteUnknownIdReturns404() throws Exception {
+		mockMvc.perform(delete("/todos/999999"))
+				.andExpect(status().isNotFound());
+	}
+}

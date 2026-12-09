@@ -1,0 +1,23 @@
+### Bài 1
+GET http://localhost:8099/hello
+
+### Bài 2: tạo Todo
+POST http://localhost:8099/todos
+Content-Type: application/json
+
+{"title": "Học Spring", "done": false}
+
+### Bài 2: xem danh sách
+GET http://localhost:8099/todos
+
+### Bài 2: xem một Todo
+GET http://localhost:8099/todos/1
+
+### Bài 2: sửa
+PUT http://localhost:8099/todos/1
+Content-Type: application/json
+
+{"title": "Học Spring", "done": true}
+
+### Bài 2: xoá
+DELETE http://localhost:8099/todos/1
