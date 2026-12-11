@@ -1,22 +1,26 @@
 package com.example.todo;
 
 import static org.hamcrest.Matchers.hasItem;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-
 import com.jayway.jsonpath.JsonPath;
 
-@WebMvcTest(TodoController.class)
+@SpringBootTest // dựng cả app: Controller, Service, Repository, database
+@AutoConfigureMockMvc
+@Transactional // mỗi test xong tự rollback, không để lại dữ liệu
 class TodoControllerTest {
 
 	@Autowired
@@ -96,6 +100,30 @@ class TodoControllerTest {
 	@Test
 	void deleteUnknownIdReturns404() throws Exception {
 		mockMvc.perform(delete("/todos/999999"))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void markDoneSetsDoneTrueAndKeepsTitle() throws Exception {
+		long id = createTodo("Giữ tên");                    // 1. chuẩn bị: tạo Todo (done=false)
+
+		mockMvc.perform(patch("/todos/" + id + "/done"))    // 2. hành động: gọi API
+				.andExpect(status().isOk())                 // 3. kiểm tra mã trạng thái
+				.andExpect(jsonPath("$.done").value(true))  //    done đã đổi
+				.andExpect(jsonPath("$.title").value("Giữ tên")); // title không bị mất
+	}
+
+	@Test
+	void countReturnsNumberInJsonObject() throws Exception {
+		createTodo("Đếm tôi");
+		mockMvc.perform(get("/todos/count"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.count").isNumber());
+	}
+
+	@Test
+	void markDoneUnknownIdReturns404() throws Exception {
+		mockMvc.perform(patch("/todos/999999/done"))
 				.andExpect(status().isNotFound());
 	}
 }

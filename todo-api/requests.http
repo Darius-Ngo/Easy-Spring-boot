@@ -21,3 +21,9 @@ Content-Type: application/json
 
 ### Bài 2: xoá
 DELETE http://localhost:8099/todos/1
+
+### Bài 2: đánh dấu xong
+PATCH http://localhost:8099/todos/1/done
+
+### Bài 3: đếm
+GET http://localhost:8099/todos/count
