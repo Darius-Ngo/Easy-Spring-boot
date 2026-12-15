@@ -1,11 +1,13 @@
 package com.example.todo;
 
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -15,6 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -125,5 +128,18 @@ class TodoControllerTest {
 	void markDoneUnknownIdReturns404() throws Exception {
 		mockMvc.perform(patch("/todos/999999/done"))
 				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void pendingReturnsOnlyNotDoneTodos() throws Exception {
+		long doneId = createTodo("Đã xong");
+		mockMvc.perform(patch("/todos/" + doneId + "/done"));
+		createTodo("Chưa xong");
+
+		mockMvc.perform(get("/todos/pending"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].done", everyItem(is(false))))
+				.andExpect(jsonPath("$[*].title", hasItem("Chưa xong")))
+				.andExpect(jsonPath("$[*].title", not(hasItem("Đã xong"))));
 	}
 }

@@ -61,4 +61,9 @@ public class TodoController {
 	public Map<String, Long> count() {
 		return Map.of("count", service.count());
 	}
+
+    @GetMapping("/pending")
+    public List<Todo> pending() {
+        return service.findByDoneFalse();
+    }
 }

@@ -57,4 +57,8 @@ public class TodoService {
 	public long count() {
 		return repository.count();
 	}
+
+    public List<Todo> findByDoneFalse() {
+        return repository.findByDoneFalse();
+    }
 }
