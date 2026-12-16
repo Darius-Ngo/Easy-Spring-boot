@@ -3,6 +3,9 @@ package com.example.todo;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,8 +18,13 @@ public class TodoService {
 		this.repository = repository;
 	}
 
-	public List<Todo> findAll() {
-		return repository.findAll();
+	public Page<Todo> search(String keyword, Boolean done, int page, int size, String sort) {
+		// Chặn giá trị vô lý từ client để không bị lỗi 500
+		int safeSize = Math.clamp(size, 1, 100);
+		int safePage = Math.clamp(page, 0, Integer.MAX_VALUE / safeSize);
+		String sortField = "title".equals(sort) ? "title" : "id"; // Chỉ cho phép sort theo title hoặc id
+		var pageable = PageRequest.of(safePage, safeSize, Sort.by(sortField));
+		return repository.search(keyword == null ? "" : keyword, done, pageable);
 	}
 
 	public Optional<Todo> findById(Long id) {

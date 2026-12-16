@@ -68,7 +68,44 @@ class TodoControllerTest {
 		createTodo("Việc trong danh sách");
 		mockMvc.perform(get("/todos"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$[*].title", hasItem("Việc trong danh sách")));
+				.andExpect(jsonPath("$.content[*].title", hasItem("Việc trong danh sách")));
+	}
+
+	@Test
+	void listFiltersAndReturnsPageInfo() throws Exception {
+		createTodo("Tìm thấy tôi");
+		createTodo("Việc khác");
+		mockMvc.perform(get("/todos?keyword=tìm&done=false&page=0&size=1"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[0].title").value("Tìm thấy tôi"))
+				.andExpect(jsonPath("$.page.size").value(1))
+				.andExpect(jsonPath("$.page.totalElements").value(1));
+	}
+
+	@Test
+	void listWithBadPagingDoesNotFail() throws Exception {
+		mockMvc.perform(get("/todos?page=-1&size=-1"))
+				.andExpect(status().isOk());
+		mockMvc.perform(get("/todos?page=2147483647&size=100"))
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	void sortByTitleReturnsSorted() throws Exception {
+		createTodo("B");
+		createTodo("A");
+		mockMvc.perform(get("/todos?sort=title"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[0].title").value("A"))
+				.andExpect(jsonPath("$.content[1].title").value("B"));
+		mockMvc.perform(get("/todos?sort=id"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[0].title").value("B"))
+				.andExpect(jsonPath("$.content[1].title").value("A"));
+		mockMvc.perform(get("/todos?sort=unknown"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[0].title").value("B"))
+				.andExpect(jsonPath("$.content[1].title").value("A"));
 	}
 
 	@Test
