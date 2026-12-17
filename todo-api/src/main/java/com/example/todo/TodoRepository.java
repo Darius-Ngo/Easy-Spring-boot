@@ -12,7 +12,8 @@ import org.springframework.data.repository.query.Param;
 //Có sẵn save, findById, findAll, existsById, deleteById, count.
 public interface TodoRepository extends JpaRepository<Todo, Long> {
     List<Todo> findByDoneFalse();
-
+	boolean existsByTitleIgnoreCase(String title); // "không phân biệt hoa thường"
+	boolean existsByTitleIgnoreCaseAndIdNot(String title, Long id);
 	// Điều kiện nào không truyền (keyword rỗng, done = null) thì được bỏ qua
 	@Query("""
 			select t from Todo t

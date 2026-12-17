@@ -179,4 +179,76 @@ class TodoControllerTest {
 				.andExpect(jsonPath("$[*].title", hasItem("Chưa xong")))
 				.andExpect(jsonPath("$[*].title", not(hasItem("Đã xong"))));
 	}
+
+	// ---- Bài 6: kiểm tra dữ liệu đầu vào và xử lý lỗi ----
+
+	private void assertCreateRejected(String json) throws Exception {
+		mockMvc.perform(post("/todos").contentType(MediaType.APPLICATION_JSON).content(json))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void createWithBlankTitleReturns400WithFieldError() throws Exception {
+		mockMvc.perform(post("/todos").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"title\":\"   \",\"done\":false}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.errors.title").exists());
+	}
+
+	@Test
+	void createWithMissingTitleReturns400() throws Exception {
+		assertCreateRejected("{\"done\":false}");
+	}
+
+	@Test
+	void createWithTitleLongerThan255Returns400() throws Exception {
+		assertCreateRejected("{\"title\":\"" + "x".repeat(256) + "\",\"done\":false}");
+	}
+
+	@Test
+	void createWithMalformedJsonReturns400() throws Exception {
+		assertCreateRejected("{\"title\": ");
+	}
+
+	@Test
+	void updateWithBlankTitleReturns400() throws Exception {
+		long id = createTodo("Cũ");
+		mockMvc.perform(put("/todos/" + id).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"title\":\"\",\"done\":true}"))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void nonNumericIdReturns400() throws Exception {
+		mockMvc.perform(get("/todos/abc"))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void unknownIdReturns404WithProblemBody() throws Exception {
+		mockMvc.perform(get("/todos/999999"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.status").value(404))
+				.andExpect(jsonPath("$.detail").value("Không tìm thấy Todo 999999"));
+	}
+
+	@Test
+	void createDuplicateTitleReturns409() throws Exception {
+		createTodo("Hoc Spring");
+
+		mockMvc.perform(post("/todos")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"title\":\"HOC SPRING\",\"done\":false}"))   // cùng tên, khác hoa thường
+				.andExpect(status().isConflict());
+	}
+
+	@Test
+	void updateKeepingSameTitleReturns200() throws Exception {
+		long id = createTodo("Giữ nguyên");
+		mockMvc.perform(put("/todos/" + id)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"title\":\"Giữ nguyên\",\"done\":true}"))
+				.andExpect(status().isOk());
+	}
 }

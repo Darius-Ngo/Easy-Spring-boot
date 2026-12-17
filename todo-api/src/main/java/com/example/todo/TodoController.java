@@ -4,7 +4,9 @@ import java.net.URI;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.Valid;
 import org.springframework.data.web.PagedModel;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -39,29 +42,32 @@ public class TodoController {
 	}
 
 	@GetMapping("/{id}")
-	public ResponseEntity<Todo> get(@PathVariable Long id) {
-		return ResponseEntity.of(service.findById(id));
+	public Todo get(@PathVariable Long id) {
+		return service.findById(id).orElseThrow(() -> new TodoNotFoundException(id));
 	}
 
 	@PostMapping
-	public ResponseEntity<Todo> create(@RequestBody TodoRequest request) {
+	public ResponseEntity<Todo> create(@Valid @RequestBody TodoRequest request) {
 		Todo todo = service.create(request.title(), request.done());
 		return ResponseEntity.created(URI.create("/todos/" + todo.getId())).body(todo);
 	}
 
 	@PutMapping("/{id}")
-	public ResponseEntity<Todo> update(@PathVariable Long id, @RequestBody TodoRequest request) {
-		return ResponseEntity.of(service.update(id, request.title(), request.done()));
+	public Todo update(@PathVariable Long id, @Valid @RequestBody TodoRequest request) {
+		return service.update(id, request.title(), request.done()).orElseThrow(() -> new TodoNotFoundException(id));
 	}
 
 	@PatchMapping("/{id}/done")
-	public ResponseEntity<Todo> markDone(@PathVariable Long id) {
-		return ResponseEntity.of(service.markDone(id));
+	public Todo markDone(@PathVariable Long id) {
+		return service.markDone(id).orElseThrow(() -> new TodoNotFoundException(id));
 	}
 
 	@DeleteMapping("/{id}")
-	public ResponseEntity<Void> delete(@PathVariable Long id) {
-		return service.delete(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void delete(@PathVariable Long id) {
+		if (!service.delete(id)) {
+			throw new TodoNotFoundException(id);
+		}
 	}
 
 	@GetMapping("/count")

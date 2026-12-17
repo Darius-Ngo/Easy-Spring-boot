@@ -31,5 +31,11 @@ GET http://localhost:8099/todos/pending
 ### Bài 5: tìm kiếm và phân trang
 GET http://localhost:8099/todos?keyword=spring&done=false&page=0&size=10
 
+### Bài 6: gửi title rỗng (mong đợi 400)
+POST http://localhost:8099/todos
+Content-Type: application/json
+
+{"title": "", "done": false}
+
 ### Bài 3: đếm
 GET http://localhost:8099/todos/count

@@ -32,6 +32,9 @@ public class TodoService {
 	}
 
 	public Todo create(String title, boolean done) {
+		if (repository.existsByTitleIgnoreCase(title)) {
+			throw new DuplicateTodoException(title);
+		}
 		return repository.save(new Todo(title, done));
 	}
 
@@ -39,6 +42,9 @@ public class TodoService {
 	@Transactional
 	public Optional<Todo> update(Long id, String title, boolean done) {
 		return repository.findById(id).map(todo -> {
+			if (repository.existsByTitleIgnoreCaseAndIdNot(title, id)) {   // trùng với Todo KHÁC
+				throw new DuplicateTodoException(title);
+			}
 			todo.setTitle(title);
 			todo.setDone(done);
 			return todo;
