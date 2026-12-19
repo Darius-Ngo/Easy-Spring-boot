@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -29,11 +30,21 @@ class TodoControllerTest {
 	@Autowired
 	MockMvc mockMvc;
 
+	@Autowired
+	UserRepository users;
+
+	long userId;
+
+	@BeforeEach
+	void createOwner() {
+		userId = users.save(new User("tester")).getId();
+	}
+
 	// Tạo một Todo qua API, trả về id do server cấp
 	private long createTodo(String title) throws Exception {
 		String body = mockMvc.perform(post("/todos")
 				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"title\":\"" + title + "\",\"done\":false}"))
+				.content("{\"title\":\"" + title + "\",\"done\":false,\"userId\":" + userId + "}"))
 				.andReturn().getResponse().getContentAsString();
 		return ((Number) JsonPath.read(body, "$.id")).longValue();
 	}
@@ -42,7 +53,7 @@ class TodoControllerTest {
 	void createReturns201WithGeneratedId() throws Exception {
 		mockMvc.perform(post("/todos")
 				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"title\":\"Học Spring\",\"done\":false}"))
+				.content("{\"title\":\"Học Spring\",\"done\":false,\"userId\":" + userId + "}"))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.id").isNumber())
 				.andExpect(jsonPath("$.title").value("Học Spring"))
@@ -113,7 +124,7 @@ class TodoControllerTest {
 		long id = createTodo("Cũ");
 		mockMvc.perform(put("/todos/" + id)
 				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"title\":\"Mới\",\"done\":true}"))
+				.content("{\"title\":\"Mới\",\"done\":true,\"userId\":" + userId + "}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.id").value(id))
 				.andExpect(jsonPath("$.title").value("Mới"))
@@ -124,7 +135,7 @@ class TodoControllerTest {
 	void updateUnknownIdReturns404() throws Exception {
 		mockMvc.perform(put("/todos/999999")
 				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"title\":\"X\",\"done\":false}"))
+				.content("{\"title\":\"X\",\"done\":false,\"userId\":" + userId + "}"))
 				.andExpect(status().isNotFound());
 	}
 
@@ -190,7 +201,7 @@ class TodoControllerTest {
 	@Test
 	void createWithBlankTitleReturns400WithFieldError() throws Exception {
 		mockMvc.perform(post("/todos").contentType(MediaType.APPLICATION_JSON)
-				.content("{\"title\":\"   \",\"done\":false}"))
+				.content("{\"title\":\"   \",\"done\":false,\"userId\":" + userId + "}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.status").value(400))
 				.andExpect(jsonPath("$.errors.title").exists());
@@ -198,12 +209,12 @@ class TodoControllerTest {
 
 	@Test
 	void createWithMissingTitleReturns400() throws Exception {
-		assertCreateRejected("{\"done\":false}");
+		assertCreateRejected("{\"done\":false,\"userId\":" + userId + "}");
 	}
 
 	@Test
 	void createWithTitleLongerThan255Returns400() throws Exception {
-		assertCreateRejected("{\"title\":\"" + "x".repeat(256) + "\",\"done\":false}");
+		assertCreateRejected("{\"title\":\"" + "x".repeat(256) + "\",\"done\":false,\"userId\":" + userId + "}");
 	}
 
 	@Test
@@ -215,7 +226,7 @@ class TodoControllerTest {
 	void updateWithBlankTitleReturns400() throws Exception {
 		long id = createTodo("Cũ");
 		mockMvc.perform(put("/todos/" + id).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"title\":\"\",\"done\":true}"))
+				.content("{\"title\":\"\",\"done\":true,\"userId\":" + userId + "}"))
 				.andExpect(status().isBadRequest());
 	}
 
@@ -239,7 +250,7 @@ class TodoControllerTest {
 
 		mockMvc.perform(post("/todos")
 				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"title\":\"HOC SPRING\",\"done\":false}"))   // cùng tên, khác hoa thường
+				.content("{\"title\":\"HOC SPRING\",\"done\":false,\"userId\":" + userId + "}"))   // cùng tên, khác hoa thường
 				.andExpect(status().isConflict());
 	}
 
@@ -248,7 +259,7 @@ class TodoControllerTest {
 		long id = createTodo("Giữ nguyên");
 		mockMvc.perform(put("/todos/" + id)
 				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"title\":\"Giữ nguyên\",\"done\":true}"))
+				.content("{\"title\":\"Giữ nguyên\",\"done\":true,\"userId\":" + userId + "}"))
 				.andExpect(status().isOk());
 	}
 }

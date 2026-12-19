@@ -1,11 +1,20 @@
 ### Bài 1
 GET http://localhost:8099/hello
 
+### Bài 7: tạo user (chạy trước)
+POST http://localhost:8099/users
+Content-Type: application/json
+
+{"username": "an"}
+
+### Bài 7: todo của user
+GET http://localhost:8099/users/1/todos
+
 ### Bài 2: tạo Todo
 POST http://localhost:8099/todos
 Content-Type: application/json
 
-{"title": "Học Spring", "done": false}
+{"title": "Học Spring", "done": false, "userId": 1}
 
 ### Bài 2: xem danh sách
 GET http://localhost:8099/todos
@@ -17,7 +26,7 @@ GET http://localhost:8099/todos/1
 PUT http://localhost:8099/todos/1
 Content-Type: application/json
 
-{"title": "Học Spring", "done": true}
+{"title": "Học Spring", "done": true, "userId": 1}
 
 ### Bài 2: xoá
 DELETE http://localhost:8099/todos/1
@@ -35,7 +44,7 @@ GET http://localhost:8099/todos?keyword=spring&done=false&page=0&size=10
 POST http://localhost:8099/todos
 Content-Type: application/json
 
-{"title": "", "done": false}
+{"title": "", "done": false, "userId": 1}
 
 ### Bài 3: đếm
 GET http://localhost:8099/todos/count

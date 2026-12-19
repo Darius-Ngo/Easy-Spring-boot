@@ -48,13 +48,14 @@ public class TodoController {
 
 	@PostMapping
 	public ResponseEntity<Todo> create(@Valid @RequestBody TodoRequest request) {
-		Todo todo = service.create(request.title(), request.done());
+		Todo todo = service.create(request.title(), request.done(), request.userId());
 		return ResponseEntity.created(URI.create("/todos/" + todo.getId())).body(todo);
 	}
 
 	@PutMapping("/{id}")
 	public Todo update(@PathVariable Long id, @Valid @RequestBody TodoRequest request) {
-		return service.update(id, request.title(), request.done()).orElseThrow(() -> new TodoNotFoundException(id));
+		return service.update(id, request.title(), request.done(), request.userId())
+				.orElseThrow(() -> new TodoNotFoundException(id));
 	}
 
 	@PatchMapping("/{id}/done")

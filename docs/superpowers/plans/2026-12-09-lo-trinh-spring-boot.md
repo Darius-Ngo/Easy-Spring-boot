@@ -27,6 +27,6 @@
 - [x] **Bài 4:** `Todo` thành JPA entity; `TodoRepository extends JpaRepository<Todo, Long>`; H2
 - [x] **Bài 5:** `GET /todos?keyword=&done=&page=0&size=10`
 - [x] **Bài 6:** `@NotBlank` cho title; `@RestControllerAdvice` trả `ProblemDetail` 400/404
-- [ ] **Bài 7:** chuyển sang PostgreSQL (kiểm tra máy có PostgreSQL hoặc Docker chưa, hỏi trước khi cài); entity `User`, `Todo` many-to-one `User`
+- [ ] **Bài 7:** (xong phần quan hệ; còn chuyển PostgreSQL) chuyển sang PostgreSQL (kiểm tra máy có PostgreSQL hoặc Docker chưa, hỏi trước khi cài); entity `User`, `Todo` many-to-one `User`
 - [ ] **Bài 8:** unit test `TodoService` (Mockito), test web, test repository
 - [ ] **Bài 9:** Spring Security HTTP Basic, mật khẩu BCrypt, mỗi user chỉ thấy Todo của mình

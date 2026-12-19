@@ -14,8 +14,15 @@ public class TodoService {
 
 	private final TodoRepository repository;
 
-	public TodoService(TodoRepository repository) {
+	private final UserRepository users;
+
+	public TodoService(TodoRepository repository, UserRepository users) {
 		this.repository = repository;
+		this.users = users;
+	}
+
+	private User findUser(Long userId) {
+		return users.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
 	}
 
 	public Page<Todo> search(String keyword, Boolean done, int page, int size, String sort) {
@@ -31,22 +38,23 @@ public class TodoService {
 		return repository.findById(id);
 	}
 
-	public Todo create(String title, boolean done) {
+	public Todo create(String title, boolean done, Long userId) {
 		if (repository.existsByTitleIgnoreCase(title)) {
 			throw new DuplicateTodoException(title);
 		}
-		return repository.save(new Todo(title, done));
+		return repository.save(new Todo(title, done, findUser(userId)));
 	}
 
 	// Trong transaction, sửa object là đủ: JPA tự UPDATE khi method kết thúc
 	@Transactional
-	public Optional<Todo> update(Long id, String title, boolean done) {
+	public Optional<Todo> update(Long id, String title, boolean done, Long userId) {
 		return repository.findById(id).map(todo -> {
 			if (repository.existsByTitleIgnoreCaseAndIdNot(title, id)) {   // trùng với Todo KHÁC
 				throw new DuplicateTodoException(title);
 			}
 			todo.setTitle(title);
 			todo.setDone(done);
+			todo.setUser(findUser(userId));
 			return todo;
 		});
 	}
